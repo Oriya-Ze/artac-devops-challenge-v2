@@ -20,3 +20,10 @@ Classification: Bug
 Contractor's reasoning: Only talked about the jobs seperation, which is wrong considering that the image is getting build twice which make it run longer, and the tests runs after the image is already pushed.
 What I did: Changed the workflow to - first, run the app tests. then, build the image, scan for vulnerabilities and only after in case none of the tests fails, the image is pushed.
 =============================================
+CI/CD repository name issue:
+----------------------------
+What I found: My GitHub user has higher case laters, when I use the github.repository value I get the error "Error: buildx failed with: ERROR: failed to build: invalid tag "ghcr.io/Oriya-Ze/artac-devops-challenge-v2:latest": repository name must be lowercase".
+Classification: Bug
+Contractor's reasoning: No
+What I did: Hard coded the repository value as a workflow env.
+=============================================
