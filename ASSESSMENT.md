@@ -13,3 +13,10 @@ Classification: Bug
 Contractor's reasoning: Doesn't mentioned.
 What I did: Changed the  secret name.
 =============================================
+CI Pipeline issue:
+--------------
+What I found: The previous pipeline pushed the docker image before the tests ran, which means that if any of those tests fails, the broken image is already uploaded.
+Classification: Bug
+Contractor's reasoning: Only talked about the jobs seperation, which is wrong considering that the image is getting build twice which make it run longer, and the tests runs after the image is already pushed.
+What I did: Changed the workflow to - first, run the app tests. then, build the image, scan for vulnerabilities and only after in case none of the tests fails, the image is pushed.
+=============================================
