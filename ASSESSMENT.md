@@ -27,3 +27,11 @@ Classification: Bug
 Contractor's reasoning: No
 What I did: Hard coded the repository value as a workflow env.
 =============================================
+CI/CD push permissions issue:
+----------------------------
+What I found: The GITHUB_TOKEN doesn't have permissions to write by default, received the error "error from registry: installation not allowed to Create organization package
+Error: Process completed with exit code 1.".
+Classification: Bug
+Contractor's reasoning: No
+What I did: Changed to allow in the repo settings > actions > workflow permissions.
+=============================================
