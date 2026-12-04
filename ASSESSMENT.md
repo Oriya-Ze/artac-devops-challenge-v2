@@ -4,27 +4,34 @@ Dependencies issue:
 What I found: I ran the app on venv, checked the endpoints by sending HTTP requests via Postman, found out that "/predict" endpoint was returning '500' server error, checked the logs through the app, found out "AttributeError: 'LogisticRegression' object has no attribute 'multi_class'", figured its a package version mismatch considering the instructions that the app is working and I can't change the content, found it's the scikit-learn package in the upper logs' lines.
 Classification: Bug
 Contractor's reasoning: Mentioned in DECISIONS.md, Contractor decided to use the "1.6.1" version because it's a "well known stable version with support", the model doesn't support this version so it's unrelevant.
-What I did: Used Claude to find for me which version my app requires, changed the requirements.txt file to contain the right value which is "1.8.0". 
+What I did: Fixed it, used Claude to find for me which version my app requires, changed the requirements.txt file to contain the right value which is "1.8.0". 
 =============================================
 CI Pipeline issue:
 --------------
 What I found: The previous pipeline pushed the docker image before the tests ran, which means that if any of those tests fails, the broken image is already uploaded.
-Classification: Bug
+Classification: Needs Improvement
 Contractor's reasoning: Only talked about the jobs seperation, which is wrong considering that the image is getting build twice which make it run longer, and the tests runs after the image is already pushed.
-What I did: Changed the workflow to - first, run the app tests. then, build the image, scan for vulnerabilities and only after in case none of the tests fails, the image is pushed.
+What I did: Fixed it, changed the workflow to - first, run the app tests. then, build the image, scan for vulnerabilities and only after in case none of the tests fails, the image is pushed.
 =============================================
 CI/CD repository name issue:
 ----------------------------
 What I found: My GitHub user has higher case laters, when I use the github.repository value I get the error "Error: buildx failed with: ERROR: failed to build: invalid tag "ghcr.io/Oriya-Ze/artac-devops-challenge-v2:latest": repository name must be lowercase".
 Classification: Bug
-Contractor's reasoning: No
-What I did: Hard coded the repository value as a workflow env.
+Contractor's reasoning: Not mentioned
+What I did: Fixed it, hard coded the repository value as a workflow env.
 =============================================
 CI/CD push permissions issue:
 ----------------------------
 What I found: The GITHUB_TOKEN doesn't have permissions to write by default, received the error "error from registry: installation not allowed to Create organization package
 Error: Process completed with exit code 1.".
 Classification: Bug
-Contractor's reasoning: No
+Contractor's reasoning: Not mentioned
 What I did: Changed to allow in the repo settings > actions > workflow permissions.
+=============================================
+CI/CD workflow trigerred over changes in .md files:
+-------------------------------
+What I found: There were no rules to prevent the workflow from being triggered by unrelated changes.
+Classification: Needs Improvement
+Contractor's reasoning: Not mentioned
+What I did: Modified it, used the "path-ignore" to prevent it.
 =============================================
