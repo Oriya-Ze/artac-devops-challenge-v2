@@ -6,4 +6,10 @@ Classification: Bug
 Contractor's reasoning: Mentioned in DECISIONS.md, Contractor decided to use the "1.6.1" version because it's a "well known stable version with support", the model doesn't support this version so it's unrelevant.
 What I did: Used Claude to find for me which version my app requires, changed the requirements.txt file to contain the right value which is "1.8.0". 
 =============================================
-
+Workflow secret issue:
+-------------
+What I found: Secrets' names can't start by "GITHUB".
+Classification: Bug
+Contractor's reasoning: Doesn't mentioned.
+What I did: Changed the  secret name.
+=============================================
