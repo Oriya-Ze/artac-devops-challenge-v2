@@ -35,3 +35,10 @@ Classification: Needs Improvement
 Contractor's reasoning: Not mentioned
 What I did: Modified it, used the "path-ignore" to prevent it.
 =============================================
+Improving Dockerfile, reducing image size:
+-------------------------------
+What I found: The slim version DOES fit to our app usage unlike what being told, by that reducing the image size by 76% from 1.67GB to 399MB. Also, added .dockerignore file.
+Classification: Needs Improvement
+Contractor's reasoning: Mentioned, tried and didn't succeed, probably multi-stage issues while building in the full python image and transfering to the slim version.
+What I did: Modified to use the slim version.
+=============================================
