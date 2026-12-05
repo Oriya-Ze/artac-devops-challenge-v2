@@ -27,7 +27,8 @@ variable "docker_image" {
   type        = string
 }
 
-variable "ssh_key_name" {
-  description = "Name of the SSH key pair for EC2 access"
+variable "github_repo" {
+  description = "GitHub repository (owner/name) allowed to deploy via OIDC"
   type        = string
+  default     = "Oriya-Ze/artac-devops-challenge-v2"
 }

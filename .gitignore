@@ -25,3 +25,9 @@ Thumbs.db
 *.swo
 
 .venv/*
+
+# Terraform local state and variables
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/terraform.tfvars

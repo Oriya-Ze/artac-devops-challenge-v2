@@ -13,7 +13,7 @@ output "app_url" {
   value       = "http://${aws_instance.app.public_ip}:${var.app_port}"
 }
 
-output "ssh_command" {
-  description = "SSH command to connect to the instance"
-  value       = "ssh -i <your-key>.pem ubuntu@${aws_instance.app.public_ip}"
+output "deploy_role_arn" {
+  description = "IAM role ARN assumed by GitHub Actions to deploy via SSM"
+  value       = aws_iam_role.github_deploy.arn
 }

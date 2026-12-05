@@ -25,14 +25,6 @@ resource "aws_security_group" "app" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  ingress {
-    description = "SSH access"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
   egress {
     from_port   = 0
     to_port     = 0
@@ -49,8 +41,8 @@ resource "aws_security_group" "app" {
 resource "aws_instance" "app" {
   ami                    = "ami-0c7217cdde317cfec"
   instance_type          = var.instance_type
-  key_name               = var.ssh_key_name
   vpc_security_group_ids = [aws_security_group.app.id]
+  iam_instance_profile   = aws_iam_instance_profile.app.name
 
   user_data = templatefile("${path.module}/user-data.sh", {
     docker_image = var.docker_image
