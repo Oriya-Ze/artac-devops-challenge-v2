@@ -84,8 +84,54 @@ jobs:
     needs: [build-scan-push]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
     steps:
-      - name: Deploy to EC2
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Deploy to EC2 via SSM
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
         run: |
-          echo "TODO: Implement deployment"
-          echo "This step should SSH into the EC2 instance and deploy the new container"
+          # AWS-RunShellScript runs under /bin/sh, so ship the bash script
+          # base64-encoded and run it with bash on the instance.
+          SCRIPT_B64=$(base64 -w0 scripts/deploy.sh)
+          PARAMS=$(jq -n --arg cmd "echo ${SCRIPT_B64} | base64 -d | IMAGE='${IMAGE}' bash" \
+            '{commands: [$cmd]}')
+
+          COMMAND_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "Deploy ${GITHUB_SHA::7}" \
+            --timeout-seconds 600 \
+            --parameters "$PARAMS" \
+            --query Command.CommandId --output text)
+          echo "SSM command: $COMMAND_ID"
+
+          # The waiter gives up after ~100s; keep waiting while the command is still running.
+          until aws ssm wait command-executed --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" 2>/dev/null; do
+            STATUS=$(aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in
+              Pending|InProgress|Delayed) echo "Still $STATUS..." ;;
+              *) break ;;
+            esac
+          done
+
+          aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" \
+            --output json > invocation.json
+          STATUS=$(jq -r .Status invocation.json)
+          echo "----- stdout -----"; jq -r .StandardOutputContent invocation.json
+          echo "----- stderr -----"; jq -r .StandardErrorContent invocation.json
+          echo "Status: $STATUS"
+          [ "$STATUS" = "Success" ]
