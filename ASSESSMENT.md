@@ -42,3 +42,10 @@ Classification: Needs Improvement
 Contractor's reasoning: Mentioned, tried and didn't succeed, probably multi-stage issues while building in the full python image and transfering to the slim version.
 What I did: Modified to use the slim version.
 =============================================
+Improving Dockerfile Healthcheck:
+--------------------------------
+What I found: The healthcheck in the docker image is checking the "/health" api, which means that if the the process is healthy and the app isn't it will return "200".
+Classification: Needs Improvement
+Contractor's reasoning: Mentioned, said "it's the same" while it clearly isn't, the "/health" checks if the process is healthy while the "/ready" checks if the app is ready for connections.
+What I did: Modified it to use "/ready"
+=============================================
