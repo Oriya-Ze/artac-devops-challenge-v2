@@ -32,3 +32,15 @@ variable "github_oidc_repo" {
   type        = string
   default     = "Oriya-Ze@189972747/artac-devops-challenge-v2@1482755378"
 }
+
+variable "domain_name" {
+  description = "Public domain name the API is served on (certificate lives in terraform/cert)"
+  type        = string
+  default     = "api.oriya.qzz.io"
+}
+
+variable "availability_zones" {
+  description = "Two AZs for the ALB and ASG (default VPC subnets)"
+  type        = list(string)
+  default     = ["us-east-1a", "us-east-1b"]
+}

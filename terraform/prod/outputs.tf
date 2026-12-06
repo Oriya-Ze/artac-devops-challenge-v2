@@ -17,3 +17,13 @@ output "deploy_role_arn" {
   description = "IAM role ARN assumed by GitHub Actions to deploy via SSM"
   value       = aws_iam_role.github_deploy.arn
 }
+
+output "alb_dns_name" {
+  description = "ALB DNS name; point a CNAME for var.domain_name here (DNS only, not proxied)"
+  value       = aws_lb.app.dns_name
+}
+
+output "target_group_arn" {
+  description = "Target group ARN for the app"
+  value       = aws_lb_target_group.app.arn
+}
