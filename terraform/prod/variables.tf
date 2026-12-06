@@ -44,3 +44,9 @@ variable "availability_zones" {
   type        = list(string)
   default     = ["us-east-1a", "us-east-1b"]
 }
+
+variable "docker_image_repo" {
+  description = "Container image repository (without tag); the tag comes from the SSM image_tag parameter"
+  type        = string
+  default     = "ghcr.io/oriya-ze/artac-devops-challenge-v2"
+}

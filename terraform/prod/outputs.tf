@@ -27,3 +27,8 @@ output "target_group_arn" {
   description = "Target group ARN for the app"
   value       = aws_lb_target_group.app.arn
 }
+
+output "image_tag_parameter_name" {
+  description = "SSM parameter holding the deployed image tag (CI updates it)"
+  value       = aws_ssm_parameter.image_tag.name
+}
