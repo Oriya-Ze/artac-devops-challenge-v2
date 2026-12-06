@@ -49,3 +49,10 @@ Classification: Needs Improvement
 Contractor's reasoning: Mentioned, said "it's the same" while it clearly isn't, the "/health" checks if the process is healthy while the "/ready" checks if the app is ready for connections.
 What I did: Modified it to use "/ready"
 =============================================
+Modified to use Remote State:
+------------------------------
+What I found: The previous developer didn't use remote state
+Classification: Needs Improvement
+Contractor's reasoning: Mentioned, said he was only one developer therefor he didn't need it. We do need it, we just changed roles and I don't have his state file, it always better to keep it on the cloud, it's production... we can't trust his local file, it's better for team work and there can always be case like new developer / getting fired and so on, like what happened now.
+What I did: Created S3 bucket with state locking and modified the backend to use it.
+===================================================
