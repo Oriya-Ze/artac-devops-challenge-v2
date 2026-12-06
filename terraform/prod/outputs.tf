@@ -32,3 +32,8 @@ output "image_tag_parameter_name" {
   description = "SSM parameter holding the deployed image tag (CI updates it)"
   value       = aws_ssm_parameter.image_tag.name
 }
+
+output "log_group_name" {
+  description = "CloudWatch Logs group with the container logs"
+  value       = aws_cloudwatch_log_group.app.name
+}
