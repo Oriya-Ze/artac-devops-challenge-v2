@@ -71,16 +71,16 @@ resource "aws_cloudwatch_metric_alarm" "alb_target_5xx" {
   }
 }
 
-resource "aws_cloudwatch_metric_alarm" "cpu_credit_balance_low" {
-  alarm_name          = "${var.project_name}-cpu-credit-balance-low"
-  alarm_description   = "CPU credit balance below 20; the instance will be throttled to baseline when it runs out"
+resource "aws_cloudwatch_metric_alarm" "cpu_surplus_credits_charged" {
+  alarm_name          = "${var.project_name}-cpu-surplus-credits-charged"
+  alarm_description   = "Unlimited mode is billing surplus CPU credits; sustained CPU above baseline"
   namespace           = "AWS/EC2"
-  metric_name         = "CPUCreditBalance"
-  statistic           = "Minimum"
+  metric_name         = "CPUSurplusCreditsCharged"
+  statistic           = "Sum"
   period              = 300
-  evaluation_periods  = 2
-  comparison_operator = "LessThanThreshold"
-  threshold           = 20
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 0
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
   ok_actions          = [aws_sns_topic.alerts.arn]

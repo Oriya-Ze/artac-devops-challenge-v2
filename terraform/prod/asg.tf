@@ -31,7 +31,7 @@ resource "aws_launch_template" "app" {
   }
 
   credit_specification {
-    cpu_credits = "standard"
+    cpu_credits = "unlimited"
   }
 
   user_data = base64encode(templatefile("${path.module}/user-data.sh", {
@@ -78,7 +78,7 @@ resource "aws_autoscaling_group" "app" {
   vpc_zone_identifier       = local.public_subnet_ids
   target_group_arns         = [aws_lb_target_group.app.arn]
   health_check_type         = "ELB"
-  health_check_grace_period = 300
+  health_check_grace_period = 600
 
   launch_template {
     id      = aws_launch_template.app.id
