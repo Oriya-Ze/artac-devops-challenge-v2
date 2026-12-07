@@ -1,0 +1,855 @@
+data.aws_vpc.default: Reading...
+data.aws_ssm_parameter.al2023_ami: Reading...
+data.aws_acm_certificate.app: Reading...
+data.aws_caller_identity.current: Reading...
+data.aws_region.current: Reading...
+data.aws_iam_policy_document.ec2_assume: Reading...
+data.aws_iam_openid_connect_provider.github: Reading...
+data.aws_region.current: Read complete after 0s [id=us-east-1]
+data.aws_iam_policy_document.ec2_assume: Read complete after 0s [id=2851119427]
+data.aws_caller_identity.current: Read complete after 0s [id=376129883917]
+data.aws_ssm_parameter.al2023_ami: Read complete after 0s [id=/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64]
+data.aws_iam_openid_connect_provider.github: Read complete after 1s [id=arn:aws:iam::376129883917:oidc-provider/token.actions.githubusercontent.com]
+data.aws_iam_policy_document.github_deploy_assume: Reading...
+data.aws_iam_policy_document.github_deploy_assume: Read complete after 0s [id=2997059149]
+data.aws_acm_certificate.app: Read complete after 1s [id=arn:aws:acm:us-east-1:376129883917:certificate/0b4d4377-1f11-45de-aed6-724e4b79867e]
+data.aws_vpc.default: Read complete after 1s [id=vpc-0e1da8437d7d5e1d8]
+data.aws_subnet.public["us-east-1b"]: Reading...
+data.aws_subnet.public["us-east-1a"]: Reading...
+data.aws_subnet.public["us-east-1a"]: Read complete after 1s [id=subnet-044bad505affa1651]
+data.aws_subnet.public["us-east-1b"]: Read complete after 1s [id=subnet-0b32c4e6a564bbd8b]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # data.aws_iam_policy_document.app_instance will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "app_instance" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "ssm:GetParameter",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "ReadImageTag"
+        }
+      + statement {
+          + actions   = [
+              + "logs:CreateLogStream",
+              + "logs:PutLogEvents",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "WriteContainerLogs"
+        }
+    }
+
+  # data.aws_iam_policy_document.github_deploy will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "github_deploy" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "ssm:SendCommand",
+            ]
+          + resources = [
+              + "arn:aws:ec2:us-east-1:376129883917:instance/*",
+            ]
+          + sid       = "SendCommandToAppInstances"
+
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "sentiment-api",
+                ]
+              + variable = "ssm:resourceTag/App"
+            }
+        }
+      + statement {
+          + actions   = [
+              + "ssm:SendCommand",
+            ]
+          + resources = [
+              + "arn:aws:ssm:us-east-1::document/AWS-RunShellScript",
+            ]
+          + sid       = "SendCommandDocument"
+        }
+      + statement {
+          + actions   = [
+              + "ssm:GetParameter",
+              + "ssm:PutParameter",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "UpdateImageTag"
+        }
+      + statement {
+          + actions   = [
+              + "ssm:GetCommandInvocation",
+              + "ssm:ListCommandInvocations",
+            ]
+          + resources = [
+              + "*",
+            ]
+          + sid       = "ReadCommandResults"
+        }
+    }
+
+  # aws_autoscaling_group.app will be created
+  + resource "aws_autoscaling_group" "app" {
+      + arn                              = (known after apply)
+      + availability_zones               = (known after apply)
+      + default_cooldown                 = (known after apply)
+      + desired_capacity                 = 1
+      + force_delete                     = false
+      + force_delete_warm_pool           = false
+      + health_check_grace_period        = 600
+      + health_check_type                = "ELB"
+      + id                               = (known after apply)
+      + ignore_failed_scaling_activities = false
+      + load_balancers                   = (known after apply)
+      + max_size                         = 1
+      + metrics_granularity              = "1Minute"
+      + min_size                         = 1
+      + name                             = "sentiment-api-asg"
+      + name_prefix                      = (known after apply)
+      + predicted_capacity               = (known after apply)
+      + protect_from_scale_in            = false
+      + service_linked_role_arn          = (known after apply)
+      + target_group_arns                = (known after apply)
+      + vpc_zone_identifier              = [
+          + "subnet-044bad505affa1651",
+          + "subnet-0b32c4e6a564bbd8b",
+        ]
+      + wait_for_capacity_timeout        = "10m"
+      + warm_pool_size                   = (known after apply)
+
+      + availability_zone_distribution (known after apply)
+
+      + capacity_reservation_specification (known after apply)
+
+      + instance_refresh {
+          + strategy = "Rolling"
+
+          + preferences {
+              + max_healthy_percentage       = 100
+              + min_healthy_percentage       = 0
+              + scale_in_protected_instances = "Ignore"
+              + skip_matching                = false
+              + standby_instances            = "Ignore"
+            }
+        }
+
+      + launch_template {
+          + id      = (known after apply)
+          + name    = (known after apply)
+          + version = (known after apply)
+        }
+
+      + mixed_instances_policy (known after apply)
+
+      + tag {
+          + key                 = "Project"
+          + propagate_at_launch = false
+          + value               = "sentiment-api"
+        }
+
+      + traffic_source (known after apply)
+    }
+
+  # aws_cloudwatch_log_group.app will be created
+  + resource "aws_cloudwatch_log_group" "app" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/sentiment-api/app"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 14
+      + skip_destroy      = false
+      + tags              = {
+          + "Project" = "sentiment-api"
+        }
+      + tags_all          = {
+          + "Project" = "sentiment-api"
+        }
+    }
+
+  # aws_cloudwatch_metric_alarm.alb_target_5xx will be created
+  + resource "aws_cloudwatch_metric_alarm" "alb_target_5xx" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "More than 10 HTTP 5xx responses from the app in 5 minutes"
+      + alarm_name                            = "sentiment-api-alb-target-5xx"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "HTTPCode_Target_5XX_Count"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = (known after apply)
+      + threshold                             = 10
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # aws_cloudwatch_metric_alarm.cpu_high will be created
+  + resource "aws_cloudwatch_metric_alarm" "cpu_high" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Average CPU above 80% for 15 minutes"
+      + alarm_name                            = "sentiment-api-cpu-high"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = {
+          + "AutoScalingGroupName" = "sentiment-api-asg"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 3
+      + id                                    = (known after apply)
+      + metric_name                           = "CPUUtilization"
+      + namespace                             = "AWS/EC2"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + statistic                             = "Average"
+      + tags_all                              = (known after apply)
+      + threshold                             = 80
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # aws_cloudwatch_metric_alarm.cpu_surplus_credits_charged will be created
+  + resource "aws_cloudwatch_metric_alarm" "cpu_surplus_credits_charged" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Unlimited mode is billing surplus CPU credits; sustained CPU above baseline"
+      + alarm_name                            = "sentiment-api-cpu-surplus-credits-charged"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = {
+          + "AutoScalingGroupName" = "sentiment-api-asg"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "CPUSurplusCreditsCharged"
+      + namespace                             = "AWS/EC2"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = (known after apply)
+      + threshold                             = 0
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # aws_cloudwatch_metric_alarm.tg_no_healthy_hosts will be created
+  + resource "aws_cloudwatch_metric_alarm" "tg_no_healthy_hosts" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "No healthy target behind the ALB for 5 minutes (site is down)"
+      + alarm_name                            = "sentiment-api-tg-no-healthy-hosts"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "LessThanThreshold"
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "HealthyHostCount"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + statistic                             = "Minimum"
+      + tags_all                              = (known after apply)
+      + threshold                             = 1
+      + treat_missing_data                    = "breaching"
+    }
+
+  # aws_cloudwatch_metric_alarm.tg_unhealthy_hosts will be created
+  + resource "aws_cloudwatch_metric_alarm" "tg_unhealthy_hosts" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "At least one target has failed the /ready health check for 5 minutes"
+      + alarm_name                            = "sentiment-api-tg-unhealthy-hosts"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "UnHealthyHostCount"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + statistic                             = "Maximum"
+      + tags_all                              = (known after apply)
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # aws_iam_instance_profile.app will be created
+  + resource "aws_iam_instance_profile" "app" {
+      + arn         = (known after apply)
+      + create_date = (known after apply)
+      + id          = (known after apply)
+      + name        = "sentiment-api-instance"
+      + name_prefix = (known after apply)
+      + path        = "/"
+      + role        = "sentiment-api-instance"
+      + tags_all    = (known after apply)
+      + unique_id   = (known after apply)
+    }
+
+  # aws_iam_role.app_instance will be created
+  + resource "aws_iam_role" "app_instance" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ec2.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "sentiment-api-instance"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags                  = {
+          + "Project" = "sentiment-api"
+        }
+      + tags_all              = {
+          + "Project" = "sentiment-api"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role.github_deploy will be created
+  + resource "aws_iam_role" "github_deploy" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRoleWithWebIdentity"
+                      + Condition = {
+                          + StringEquals = {
+                              + "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+                              + "token.actions.githubusercontent.com:sub" = "repo:Oriya-Ze@189972747/artac-devops-challenge-v2@1482755378:ref:refs/heads/main"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Federated = "arn:aws:iam::376129883917:oidc-provider/token.actions.githubusercontent.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "github-deploy"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags                  = {
+          + "Project" = "sentiment-api"
+        }
+      + tags_all              = {
+          + "Project" = "sentiment-api"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role_policy.app_instance will be created
+  + resource "aws_iam_role_policy" "app_instance" {
+      + id          = (known after apply)
+      + name        = "app-runtime"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # aws_iam_role_policy.github_deploy will be created
+  + resource "aws_iam_role_policy" "github_deploy" {
+      + id          = (known after apply)
+      + name        = "ssm-deploy"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # aws_iam_role_policy_attachment.app_instance_ssm will be created
+  + resource "aws_iam_role_policy_attachment" "app_instance_ssm" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+      + role       = "sentiment-api-instance"
+    }
+
+  # aws_launch_template.app will be created
+  + resource "aws_launch_template" "app" {
+      + arn                    = (known after apply)
+      + default_version        = (known after apply)
+      + id                     = (known after apply)
+      + image_id               = (sensitive value)
+      + instance_type          = "t3a.micro"
+      + latest_version         = (known after apply)
+      + name                   = "sentiment-api-lt"
+      + name_prefix            = (known after apply)
+      + tags                   = {
+          + "Project" = "sentiment-api"
+        }
+      + tags_all               = {
+          + "Project" = "sentiment-api"
+        }
+      + update_default_version = true
+      + user_data              = "IyEvYmluL2Jhc2gKc2V0IC1ldW8gcGlwZWZhaWwKZXhlYyA+ID4odGVlIC1hIC92YXIvbG9nL3VzZXItZGF0YS5sb2cpIDI+JjEKCmVjaG8gIj09PSBTd2FwICgxIEdCKSA9PT0iCmlmIFsgISAtZiAvc3dhcGZpbGUgXTsgdGhlbgogIGRkIGlmPS9kZXYvemVybyBvZj0vc3dhcGZpbGUgYnM9MU0gY291bnQ9MTAyNAogIGNobW9kIDYwMCAvc3dhcGZpbGUKICBta3N3YXAgL3N3YXBmaWxlCmZpCnN3YXBvbiAtLXNob3c9TkFNRSAtLW5vaGVhZGluZ3MgfCBncmVwIC1xeCAvc3dhcGZpbGUgfHwgc3dhcG9uIC9zd2FwZmlsZQpncmVwIC1xICdeL3N3YXBmaWxlICcgL2V0Yy9mc3RhYiB8fCBlY2hvICcvc3dhcGZpbGUgbm9uZSBzd2FwIHN3IDAgMCcgPj4gL2V0Yy9mc3RhYgoKZWNobyAiPT09IERvY2tlciA9PT0iCnJwbSAtcSBkb2NrZXIgPi9kZXYvbnVsbCAyPiYxIHx8IGRuZiBpbnN0YWxsIC15IGRvY2tlcgpzeXN0ZW1jdGwgZW5hYmxlIC0tbm93IGRvY2tlcgoKZWNobyAiPT09IEluc3RhbmNlIG1ldGFkYXRhIChJTURTdjIpID09PSIKVE9LRU49JChjdXJsIC1mc1MgLVggUFVUIGh0dHA6Ly8xNjkuMjU0LjE2OS4yNTQvbGF0ZXN0L2FwaS90b2tlbiAtSCAnWC1hd3MtZWMyLW1ldGFkYXRhLXRva2VuLXR0bC1zZWNvbmRzOiAzMDAnKQpJTlNUQU5DRV9JRD0kKGN1cmwgLWZzUyAtSCAiWC1hd3MtZWMyLW1ldGFkYXRhLXRva2VuOiAkVE9LRU4iIGh0dHA6Ly8xNjkuMjU0LjE2OS4yNTQvbGF0ZXN0L21ldGEtZGF0YS9pbnN0YW5jZS1pZCkKCmVjaG8gIj09PSBJbWFnZSB0YWcgZnJvbSBTU00gPT09IgpUQUc9JChhd3Mgc3NtIGdldC1wYXJhbWV0ZXIgLS1yZWdpb24gdXMtZWFzdC0xIC0tbmFtZSAnL3NlbnRpbWVudC1hcGkvaW1hZ2VfdGFnJyAtLXF1ZXJ5IFBhcmFtZXRlci5WYWx1ZSAtLW91dHB1dCB0ZXh0KQpJTUFHRT0iZ2hjci5pby9vcml5YS16ZS9hcnRhYy1kZXZvcHMtY2hhbGxlbmdlLXYyOiRUQUciCmVjaG8gIkltYWdlOiAkSU1BR0UiCgplY2hvICI9PT0gUHVsbCA9PT0iCmZvciBhdHRlbXB0IGluIDEgMiAzIDQgNTsgZG8KICBkb2NrZXIgcHVsbCAiJElNQUdFIiAmJiBicmVhawogIFsgIiRhdHRlbXB0IiAtZXEgNSBdICYmIHsgZWNobyAiUHVsbCBmYWlsZWQiOyBleGl0IDE7IH0KICBzbGVlcCAxMApkb25lCgplY2hvICI9PT0gUnVuID09PSIKZG9ja2VyIHJtIC1mIHNlbnRpbWVudC1hcGkgPi9kZXYvbnVsbCAyPiYxIHx8IHRydWUKZG9ja2VyIHJ1biAtZCBcCiAgLS1uYW1lIHNlbnRpbWVudC1hcGkgXAogIC0tcmVzdGFydCB1bmxlc3Mtc3RvcHBlZCBcCiAgLXAgODA4MDo4MDgwIFwKICAtZSBGT1JXQVJERURfQUxMT1dfSVBTPScqJyBcCiAgLS1sb2ctZHJpdmVyIGF3c2xvZ3MgXAogIC0tbG9nLW9wdCBhd3Nsb2dzLXJlZ2lvbj11cy1lYXN0LTEgXAogIC0tbG9nLW9wdCBhd3Nsb2dzLWdyb3VwPS9zZW50aW1lbnQtYXBpL2FwcCBcCiAgLS1sb2ctb3B0IGF3c2xvZ3Mtc3RyZWFtPSIkSU5TVEFOQ0VfSUQiIFwKICAtLWxvZy1vcHQgbW9kZT1ub24tYmxvY2tpbmcgXAogICIkSU1BR0UiCgplY2hvICI9PT0gVXNlciBkYXRhIGNvbXBsZXRlZCA9PT0iCg=="
+      + vpc_security_group_ids = (known after apply)
+
+      + block_device_mappings {
+          + device_name = "/dev/xvda"
+
+          + ebs {
+              + delete_on_termination      = "true"
+              + encrypted                  = "true"
+              + iops                       = (known after apply)
+              + throughput                 = (known after apply)
+              + volume_initialization_rate = (known after apply)
+              + volume_size                = 20
+              + volume_type                = "gp3"
+            }
+        }
+
+      + credit_specification {
+          + cpu_credits = "unlimited"
+        }
+
+      + iam_instance_profile {
+          + name = "sentiment-api-instance"
+        }
+
+      + metadata_options {
+          + http_endpoint               = "enabled"
+          + http_protocol_ipv6          = (known after apply)
+          + http_put_response_hop_limit = 1
+          + http_tokens                 = "required"
+          + instance_metadata_tags      = (known after apply)
+        }
+
+      + tag_specifications {
+          + resource_type = "instance"
+          + tags          = {
+              + "App"     = "sentiment-api"
+              + "Name"    = "sentiment-api-server"
+              + "Project" = "sentiment-api"
+            }
+        }
+      + tag_specifications {
+          + resource_type = "volume"
+          + tags          = {
+              + "App"     = "sentiment-api"
+              + "Name"    = "sentiment-api-root"
+              + "Project" = "sentiment-api"
+            }
+        }
+    }
+
+  # aws_lb.app will be created
+  + resource "aws_lb" "app" {
+      + arn                                                          = (known after apply)
+      + arn_suffix                                                   = (known after apply)
+      + client_keep_alive                                            = 3600
+      + desync_mitigation_mode                                       = "defensive"
+      + dns_name                                                     = (known after apply)
+      + drop_invalid_header_fields                                   = true
+      + enable_deletion_protection                                   = false
+      + enable_http2                                                 = true
+      + enable_tls_version_and_cipher_suite_headers                  = false
+      + enable_waf_fail_open                                         = false
+      + enable_xff_client_port                                       = false
+      + enable_zonal_shift                                           = false
+      + enforce_security_group_inbound_rules_on_private_link_traffic = (known after apply)
+      + id                                                           = (known after apply)
+      + idle_timeout                                                 = 60
+      + internal                                                     = false
+      + ip_address_type                                              = (known after apply)
+      + load_balancer_type                                           = "application"
+      + name                                                         = "sentiment-api-alb"
+      + name_prefix                                                  = (known after apply)
+      + preserve_host_header                                         = false
+      + security_groups                                              = (known after apply)
+      + subnets                                                      = [
+          + "subnet-044bad505affa1651",
+          + "subnet-0b32c4e6a564bbd8b",
+        ]
+      + tags                                                         = {
+          + "Project" = "sentiment-api"
+        }
+      + tags_all                                                     = {
+          + "Project" = "sentiment-api"
+        }
+      + vpc_id                                                       = (known after apply)
+      + xff_header_processing_mode                                   = "append"
+      + zone_id                                                      = (known after apply)
+
+      + subnet_mapping (known after apply)
+    }
+
+  # aws_lb_listener.http will be created
+  + resource "aws_lb_listener" "http" {
+      + arn                                                                   = (known after apply)
+      + id                                                                    = (known after apply)
+      + load_balancer_arn                                                     = (known after apply)
+      + port                                                                  = 80
+      + protocol                                                              = "HTTP"
+      + routing_http_request_x_amzn_mtls_clientcert_header_name               = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_issuer_header_name        = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_leaf_header_name          = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_serial_number_header_name = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_subject_header_name       = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_validity_header_name      = (known after apply)
+      + routing_http_request_x_amzn_tls_cipher_suite_header_name              = (known after apply)
+      + routing_http_request_x_amzn_tls_version_header_name                   = (known after apply)
+      + routing_http_response_access_control_allow_credentials_header_value   = (known after apply)
+      + routing_http_response_access_control_allow_headers_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_methods_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_origin_header_value        = (known after apply)
+      + routing_http_response_access_control_expose_headers_header_value      = (known after apply)
+      + routing_http_response_access_control_max_age_header_value             = (known after apply)
+      + routing_http_response_content_security_policy_header_value            = (known after apply)
+      + routing_http_response_server_enabled                                  = (known after apply)
+      + routing_http_response_strict_transport_security_header_value          = (known after apply)
+      + routing_http_response_x_content_type_options_header_value             = (known after apply)
+      + routing_http_response_x_frame_options_header_value                    = (known after apply)
+      + ssl_policy                                                            = (known after apply)
+      + tags_all                                                              = (known after apply)
+      + tcp_idle_timeout_seconds                                              = (known after apply)
+
+      + default_action {
+          + order = (known after apply)
+          + type  = "redirect"
+
+          + redirect {
+              + host        = "#{host}"
+              + path        = "/#{path}"
+              + port        = "443"
+              + protocol    = "HTTPS"
+              + query       = "#{query}"
+              + status_code = "HTTP_301"
+            }
+        }
+
+      + mutual_authentication (known after apply)
+    }
+
+  # aws_lb_listener.https will be created
+  + resource "aws_lb_listener" "https" {
+      + arn                                                                   = (known after apply)
+      + certificate_arn                                                       = "arn:aws:acm:us-east-1:376129883917:certificate/0b4d4377-1f11-45de-aed6-724e4b79867e"
+      + id                                                                    = (known after apply)
+      + load_balancer_arn                                                     = (known after apply)
+      + port                                                                  = 443
+      + protocol                                                              = "HTTPS"
+      + routing_http_request_x_amzn_mtls_clientcert_header_name               = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_issuer_header_name        = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_leaf_header_name          = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_serial_number_header_name = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_subject_header_name       = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_validity_header_name      = (known after apply)
+      + routing_http_request_x_amzn_tls_cipher_suite_header_name              = (known after apply)
+      + routing_http_request_x_amzn_tls_version_header_name                   = (known after apply)
+      + routing_http_response_access_control_allow_credentials_header_value   = (known after apply)
+      + routing_http_response_access_control_allow_headers_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_methods_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_origin_header_value        = (known after apply)
+      + routing_http_response_access_control_expose_headers_header_value      = (known after apply)
+      + routing_http_response_access_control_max_age_header_value             = (known after apply)
+      + routing_http_response_content_security_policy_header_value            = (known after apply)
+      + routing_http_response_server_enabled                                  = (known after apply)
+      + routing_http_response_strict_transport_security_header_value          = (known after apply)
+      + routing_http_response_x_content_type_options_header_value             = (known after apply)
+      + routing_http_response_x_frame_options_header_value                    = (known after apply)
+      + ssl_policy                                                            = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+      + tags_all                                                              = (known after apply)
+      + tcp_idle_timeout_seconds                                              = (known after apply)
+
+      + default_action {
+          + order            = (known after apply)
+          + target_group_arn = (known after apply)
+          + type             = "forward"
+        }
+
+      + mutual_authentication (known after apply)
+    }
+
+  # aws_lb_target_group.app will be created
+  + resource "aws_lb_target_group" "app" {
+      + arn                                = (known after apply)
+      + arn_suffix                         = (known after apply)
+      + connection_termination             = (known after apply)
+      + deregistration_delay               = "30"
+      + id                                 = (known after apply)
+      + ip_address_type                    = (known after apply)
+      + lambda_multi_value_headers_enabled = false
+      + load_balancer_arns                 = (known after apply)
+      + load_balancing_algorithm_type      = (known after apply)
+      + load_balancing_anomaly_mitigation  = (known after apply)
+      + load_balancing_cross_zone_enabled  = (known after apply)
+      + name                               = "sentiment-api-tg"
+      + name_prefix                        = (known after apply)
+      + port                               = 8080
+      + preserve_client_ip                 = (known after apply)
+      + protocol                           = "HTTP"
+      + protocol_version                   = (known after apply)
+      + proxy_protocol_v2                  = false
+      + slow_start                         = 0
+      + tags                               = {
+          + "Project" = "sentiment-api"
+        }
+      + tags_all                           = {
+          + "Project" = "sentiment-api"
+        }
+      + target_type                        = "instance"
+      + vpc_id                             = "vpc-0e1da8437d7d5e1d8"
+
+      + health_check {
+          + enabled             = true
+          + healthy_threshold   = 2
+          + interval            = 15
+          + matcher             = "200"
+          + path                = "/ready"
+          + port                = "traffic-port"
+          + protocol            = "HTTP"
+          + timeout             = 5
+          + unhealthy_threshold = 3
+        }
+
+      + stickiness (known after apply)
+
+      + target_failover (known after apply)
+
+      + target_group_health (known after apply)
+
+      + target_health_state (known after apply)
+    }
+
+  # aws_security_group.alb will be created
+  + resource "aws_security_group" "alb" {
+      + arn                    = (known after apply)
+      + description            = "Public HTTP/HTTPS to the sentiment-api ALB"
+      + egress                 = [
+          + {
+              + cidr_blocks      = [
+                  + "172.31.0.0/16",
+                ]
+              + description      = "To targets and health checks inside the VPC"
+              + from_port        = 8080
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 8080
+            },
+        ]
+      + id                     = (known after apply)
+      + ingress                = [
+          + {
+              + cidr_blocks      = [
+                  + "0.0.0.0/0",
+                ]
+              + description      = "HTTP (redirected to HTTPS)"
+              + from_port        = 80
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 80
+            },
+          + {
+              + cidr_blocks      = [
+                  + "0.0.0.0/0",
+                ]
+              + description      = "HTTPS"
+              + from_port        = 443
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 443
+            },
+        ]
+      + name                   = "sentiment-api-alb-sg"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name"    = "sentiment-api-alb-sg"
+          + "Project" = "sentiment-api"
+        }
+      + tags_all               = {
+          + "Name"    = "sentiment-api-alb-sg"
+          + "Project" = "sentiment-api"
+        }
+      + vpc_id                 = "vpc-0e1da8437d7d5e1d8"
+    }
+
+  # aws_security_group.app will be created
+  + resource "aws_security_group" "app" {
+      + arn                    = (known after apply)
+      + description            = "Security group for sentiment-api"
+      + egress                 = [
+          + {
+              + cidr_blocks      = [
+                  + "0.0.0.0/0",
+                ]
+              + from_port        = 0
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "-1"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 0
+                # (1 unchanged attribute hidden)
+            },
+        ]
+      + id                     = (known after apply)
+      + ingress                = [
+          + {
+              + cidr_blocks      = []
+              + description      = "App port from the ALB only"
+              + from_port        = 8080
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = (known after apply)
+              + self             = false
+              + to_port          = 8080
+            },
+        ]
+      + name                   = "sentiment-api-sg"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name"    = "sentiment-api-sg"
+          + "Project" = "sentiment-api"
+        }
+      + tags_all               = {
+          + "Name"    = "sentiment-api-sg"
+          + "Project" = "sentiment-api"
+        }
+      + vpc_id                 = "vpc-0e1da8437d7d5e1d8"
+    }
+
+  # aws_sns_topic.alerts will be created
+  + resource "aws_sns_topic" "alerts" {
+      + arn                         = (known after apply)
+      + beginning_archive_time      = (known after apply)
+      + content_based_deduplication = false
+      + fifo_throughput_scope       = (known after apply)
+      + fifo_topic                  = false
+      + id                          = (known after apply)
+      + name                        = "sentiment-api-alerts"
+      + name_prefix                 = (known after apply)
+      + owner                       = (known after apply)
+      + policy                      = (known after apply)
+      + signature_version           = (known after apply)
+      + tags                        = {
+          + "Project" = "sentiment-api"
+        }
+      + tags_all                    = {
+          + "Project" = "sentiment-api"
+        }
+      + tracing_config              = (known after apply)
+    }
+
+  # aws_sns_topic_subscription.alerts_email will be created
+  + resource "aws_sns_topic_subscription" "alerts_email" {
+      + arn                             = (known after apply)
+      + confirmation_timeout_in_minutes = 1
+      + confirmation_was_authenticated  = (known after apply)
+      + endpoint                        = "oriya.zeh@gmail.com"
+      + endpoint_auto_confirms          = false
+      + filter_policy_scope             = (known after apply)
+      + id                              = (known after apply)
+      + owner_id                        = (known after apply)
+      + pending_confirmation            = (known after apply)
+      + protocol                        = "email"
+      + raw_message_delivery            = false
+      + topic_arn                       = (known after apply)
+    }
+
+  # aws_ssm_parameter.image_tag will be created
+  + resource "aws_ssm_parameter" "image_tag" {
+      + arn            = (known after apply)
+      + data_type      = (known after apply)
+      + description    = "Image tag of ghcr.io/oriya-ze/artac-devops-challenge-v2 currently deployed; managed by CI"
+      + has_value_wo   = (known after apply)
+      + id             = (known after apply)
+      + insecure_value = (known after apply)
+      + key_id         = (known after apply)
+      + name           = "/sentiment-api/image_tag"
+      + tags           = {
+          + "Project" = "sentiment-api"
+        }
+      + tags_all       = {
+          + "Project" = "sentiment-api"
+        }
+      + tier           = (known after apply)
+      + type           = "String"
+      + value          = (sensitive value)
+      + value_wo       = (write-only attribute)
+      + version        = (known after apply)
+    }
+
+Plan: 23 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + alb_dns_name             = (known after apply)
+  + alerts_topic_arn         = (known after apply)
+  + app_url                  = "https://api.oriya.qzz.io"
+  + asg_name                 = "sentiment-api-asg"
+  + deploy_role_arn          = (known after apply)
+  + image_tag_parameter_name = "/sentiment-api/image_tag"
+  + log_group_name           = "/sentiment-api/app"
+  + target_group_arn         = (known after apply)
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
