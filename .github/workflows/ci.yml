@@ -4,11 +4,11 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - '**.md'
+      - '**/*.md'
   pull_request:
     branches: [main]
     paths-ignore:
-      - '**.md'
+      - '**/*.md'
 
 env:
   REGISTRY: ghcr.io
@@ -89,7 +89,9 @@ jobs:
       contents: read
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
-      INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+      APP_TAG: sentiment-api
+      TAG_PARAM: /sentiment-api/image_tag
+      LOG_GROUP: /sentiment-api/app
     steps:
       - uses: actions/checkout@v4
 
@@ -99,36 +101,72 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
-      - name: Deploy to EC2 via SSM
+      - name: Update image tag in SSM
+        id: tag
+        run: |
+          PREV_TAG=$(aws ssm get-parameter --name "$TAG_PARAM" --query Parameter.Value --output text)
+          echo "prev_tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
+          echo "Previous tag: $PREV_TAG"
+          aws ssm put-parameter --name "$TAG_PARAM" --value "$GITHUB_SHA" --type String --overwrite >/dev/null
+          echo "New tag: $GITHUB_SHA"
+
+      - name: Deploy via SSM
         env:
-          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          IMAGE_REPO: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
         run: |
           SCRIPT_B64=$(base64 -w0 scripts/deploy.sh)
-          PARAMS=$(jq -n --arg cmd "echo ${SCRIPT_B64} | base64 -d | IMAGE='${IMAGE}' bash" \
-            '{commands: [$cmd]}')
+          CMD="echo ${SCRIPT_B64} | base64 -d | IMAGE_REPO='${IMAGE_REPO}' TAG_PARAM='${TAG_PARAM}' LOG_GROUP='${LOG_GROUP}' AWS_REGION='${AWS_REGION}' bash"
+          PARAMS=$(jq -n --arg cmd "$CMD" '{commands: [$cmd]}')
 
           COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "$INSTANCE_ID" \
+            --targets "Key=tag:App,Values=${APP_TAG}" \
             --document-name AWS-RunShellScript \
             --comment "Deploy ${GITHUB_SHA::7}" \
             --timeout-seconds 600 \
+            --max-concurrency 1 \
+            --max-errors 0 \
             --parameters "$PARAMS" \
             --query Command.CommandId --output text)
           echo "SSM command: $COMMAND_ID"
 
-          until aws ssm wait command-executed --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" 2>/dev/null; do
-            STATUS=$(aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" \
-              --query Status --output text 2>/dev/null || echo Pending)
-            case "$STATUS" in
-              Pending|InProgress|Delayed) echo "Still $STATUS..." ;;
-              *) break ;;
-            esac
+          INSTANCES=""
+          for _ in $(seq 1 30); do
+            INSTANCES=$(aws ssm list-command-invocations --command-id "$COMMAND_ID" \
+              --query 'CommandInvocations[].InstanceId' --output text)
+            [ -n "$INSTANCES" ] && [ "$INSTANCES" != "None" ] && break
+            sleep 2
           done
+          if [ -z "$INSTANCES" ] || [ "$INSTANCES" = "None" ]; then
+            echo "No instances with tag App=${APP_TAG} received the command"
+            exit 1
+          fi
+          echo "Target instances: $INSTANCES"
 
-          aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" \
-            --output json > invocation.json
-          STATUS=$(jq -r .Status invocation.json)
-          echo "----- stdout -----"; jq -r .StandardOutputContent invocation.json
-          echo "----- stderr -----"; jq -r .StandardErrorContent invocation.json
-          echo "Status: $STATUS"
-          [ "$STATUS" = "Success" ]
+          FAILED=0
+          for INSTANCE_ID in $INSTANCES; do
+            until aws ssm wait command-executed --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" 2>/dev/null; do
+              STATUS=$(aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" \
+                --query Status --output text 2>/dev/null || echo Pending)
+              case "$STATUS" in
+                Pending|InProgress|Delayed) echo "$INSTANCE_ID still $STATUS..." ;;
+                *) break ;;
+              esac
+            done
+
+            aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" \
+              --output json > invocation.json
+            STATUS=$(jq -r .Status invocation.json)
+            echo "===== $INSTANCE_ID: $STATUS ====="
+            echo "----- stdout -----"; jq -r .StandardOutputContent invocation.json
+            echo "----- stderr -----"; jq -r .StandardErrorContent invocation.json
+            [ "$STATUS" = "Success" ] || FAILED=1
+          done
+          exit $FAILED
+
+      - name: Restore previous image tag
+        if: failure() && steps.tag.outcome == 'success'
+        env:
+          PREV_TAG: ${{ steps.tag.outputs.prev_tag }}
+        run: |
+          aws ssm put-parameter --name "$TAG_PARAM" --value "$PREV_TAG" --type String --overwrite >/dev/null
+          echo "Restored $TAG_PARAM to $PREV_TAG"
