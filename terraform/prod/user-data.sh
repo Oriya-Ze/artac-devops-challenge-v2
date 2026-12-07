@@ -1,7 +1,4 @@
 #!/bin/bash
-# Boot script for ASG instances (Amazon Linux 2023). Safe to re-run.
-# Rendered by Terraform templatefile(): $${...} is a Terraform variable,
-# plain $VAR is a shell variable.
 set -euo pipefail
 exec > >(tee -a /var/log/user-data.log) 2>&1
 

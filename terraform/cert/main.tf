@@ -1,9 +1,3 @@
-# ACM certificate for the public API domain.
-#
-# Kept in its own root, separate from prod/, so the certificate (and its manual
-# DNS validation at the external DNS provider) survives prod destroy/recreate.
-# prod/ only looks it up with a data source.
-
 terraform {
   required_version = ">= 1.10"
 

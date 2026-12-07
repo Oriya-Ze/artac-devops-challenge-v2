@@ -26,7 +26,6 @@ resource "aws_security_group" "app" {
     security_groups = [aws_security_group.alb.id]
   }
 
-  # All outbound: SSM agent and CloudWatch Logs (443), GHCR pulls, OS packages.
   egress {
     from_port   = 0
     to_port     = 0

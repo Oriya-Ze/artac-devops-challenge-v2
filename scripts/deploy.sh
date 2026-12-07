@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Runs on the EC2 instance (via SSM AWS-RunShellScript). Deploys IMAGE and
-# rolls back to the previous container if the new one does not become ready.
 set -euo pipefail
 
 : "${IMAGE:?IMAGE must be set}"

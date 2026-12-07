@@ -2,11 +2,6 @@ data "aws_region" "current" {}
 
 data "aws_caller_identity" "current" {}
 
-# ---------------------------------------------------------------------------
-# EC2 instance role: lets the SSM agent register the instance with Systems
-# Manager, replacing SSH access.
-# ---------------------------------------------------------------------------
-
 data "aws_iam_policy_document" "ec2_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -32,9 +27,6 @@ resource "aws_iam_role_policy_attachment" "app_instance_ssm" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
-# What the app instance needs beyond SSM management: read the deployed image
-# tag, and let Docker's awslogs driver write container logs. The image is in
-# public GHCR, so no registry permissions are needed.
 data "aws_iam_policy_document" "app_instance" {
   statement {
     sid       = "ReadImageTag"
@@ -63,12 +55,6 @@ resource "aws_iam_instance_profile" "app" {
   role = aws_iam_role.app_instance.name
 }
 
-# ---------------------------------------------------------------------------
-# GitHub Actions deploy role, assumable only through GitHub OIDC from the main
-# branch of this repository.
-# ---------------------------------------------------------------------------
-
-# The provider already exists in the account, outside Terraform, so look it up.
 data "aws_iam_openid_connect_provider" "github" {
   url = "https://token.actions.githubusercontent.com"
 }
@@ -106,7 +92,6 @@ resource "aws_iam_role" "github_deploy" {
 }
 
 data "aws_iam_policy_document" "github_deploy" {
-  # Instances come and go with the ASG, so target them by tag, not by ID.
   statement {
     sid       = "SendCommandToAppInstances"
     actions   = ["ssm:SendCommand"]
@@ -125,7 +110,15 @@ data "aws_iam_policy_document" "github_deploy" {
     resources = ["arn:aws:ssm:${data.aws_region.current.name}::document/AWS-RunShellScript"]
   }
 
-  # These actions do not support resource-level permissions.
+  statement {
+    sid = "UpdateImageTag"
+    actions = [
+      "ssm:GetParameter",
+      "ssm:PutParameter",
+    ]
+    resources = [aws_ssm_parameter.image_tag.arn]
+  }
+
   statement {
     sid = "ReadCommandResults"
     actions = [

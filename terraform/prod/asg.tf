@@ -1,4 +1,3 @@
-# Latest Amazon Linux 2023 x86_64 AMI, from AWS's public SSM parameter.
 data "aws_ssm_parameter" "al2023_ami" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 }
@@ -17,7 +16,7 @@ resource "aws_launch_template" "app" {
   metadata_options {
     http_endpoint               = "enabled"
     http_tokens                 = "required"
-    http_put_response_hop_limit = 1 # host only: the app container gets no AWS credentials
+    http_put_response_hop_limit = 1
   }
 
   block_device_mappings {
@@ -66,8 +65,6 @@ resource "aws_launch_template" "app" {
     Project = var.project_name
   }
 
-  # AMI is frozen at first create; new AL2023 releases don't trigger a replacement.
-  # To upgrade: terraform apply -replace=aws_launch_template.app (rolls the instance).
   lifecycle {
     ignore_changes = [image_id]
   }
@@ -88,8 +85,6 @@ resource "aws_autoscaling_group" "app" {
     version = aws_launch_template.app.latest_version
   }
 
-  # A new launch template version replaces the instance. With a single
-  # instance this means a short outage while the new one boots.
   instance_refresh {
     strategy = "Rolling"
     preferences {

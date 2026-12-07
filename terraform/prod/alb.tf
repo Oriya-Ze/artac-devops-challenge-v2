@@ -1,8 +1,3 @@
-# ---------------------------------------------------------------------------
-# Network: default VPC, one public subnet in each of two AZs.
-# us-east-1a/b are pinned because not every us-east-1 AZ offers t3a.
-# ---------------------------------------------------------------------------
-
 data "aws_vpc" "default" {
   default = true
 }
@@ -19,19 +14,11 @@ locals {
   public_subnet_ids = [for s in data.aws_subnet.public : s.id]
 }
 
-# ---------------------------------------------------------------------------
-# Certificate: created and validated in terraform/cert, looked up here.
-# ---------------------------------------------------------------------------
-
 data "aws_acm_certificate" "app" {
   domain      = var.domain_name
   statuses    = ["ISSUED"]
   most_recent = true
 }
-
-# ---------------------------------------------------------------------------
-# ALB
-# ---------------------------------------------------------------------------
 
 resource "aws_security_group" "alb" {
   name        = "${var.project_name}-alb-sg"
