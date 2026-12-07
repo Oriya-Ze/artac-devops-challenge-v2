@@ -56,3 +56,10 @@ Classification: Needs Improvement
 Contractor's reasoning: Mentioned, said he was only one developer therefor he didn't need it. We do need it, we just changed roles and I don't have his state file, it always better to keep it on the cloud, it's production... we can't trust his local file, it's better for team work and there can always be case like new developer / getting fired and so on, like what happened now.
 What I did: Created S3 bucket with state locking and modified the backend to use it.
 ===================================================
+Instance AMI:
+----------------------------
+What I found: The AMI that the last developer chose is 3 years old, the support for the AMI ends in a few months and it's missing a lot of security updates, which isn't recommended for production env at all.
+Classification: Needs Improvement
+Contractor's reasoning: Mentioned, decided to go with it because of dynamic AMI issues with the containerd. 
+What I did: Pinned a newer AMI that works well with the user-data and is more secured.
+====================================================
