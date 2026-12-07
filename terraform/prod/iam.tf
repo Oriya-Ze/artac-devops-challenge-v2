@@ -30,6 +30,32 @@ resource "aws_iam_role_policy_attachment" "app_instance_ssm" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
+# What the app instance needs beyond SSM management: read the deployed image
+# tag, and let Docker's awslogs driver write container logs. The image is in
+# public GHCR, so no registry permissions are needed.
+data "aws_iam_policy_document" "app_instance" {
+  statement {
+    sid       = "ReadImageTag"
+    actions   = ["ssm:GetParameter"]
+    resources = [aws_ssm_parameter.image_tag.arn]
+  }
+
+  statement {
+    sid = "WriteContainerLogs"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = ["${aws_cloudwatch_log_group.app.arn}:*"]
+  }
+}
+
+resource "aws_iam_role_policy" "app_instance" {
+  name   = "app-runtime"
+  role   = aws_iam_role.app_instance.id
+  policy = data.aws_iam_policy_document.app_instance.json
+}
+
 resource "aws_iam_instance_profile" "app" {
   name = "${var.project_name}-instance"
   role = aws_iam_role.app_instance.name
