@@ -16,15 +16,17 @@ provider "aws" {
 resource "aws_security_group" "app" {
   name        = "${var.project_name}-sg"
   description = "Security group for ${var.project_name}"
+  vpc_id      = data.aws_vpc.default.id
 
   ingress {
-    description = "HTTP access to application"
-    from_port   = var.app_port
-    to_port     = var.app_port
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "App port from the ALB only"
+    from_port       = var.app_port
+    to_port         = var.app_port
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
   }
 
+  # All outbound: SSM agent and CloudWatch Logs (443), GHCR pulls, OS packages.
   egress {
     from_port   = 0
     to_port     = 0
