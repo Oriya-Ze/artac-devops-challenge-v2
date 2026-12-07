@@ -22,11 +22,6 @@ variable "app_port" {
   default     = 8080
 }
 
-variable "docker_image" {
-  description = "Docker image to deploy"
-  type        = string
-}
-
 variable "github_oidc_repo" {
   description = "Repository part of the GitHub OIDC sub claim allowed to deploy. GitHub sends it as owner@owner_id/repo@repo_id (see CloudTrail AssumeRoleWithWebIdentity events)."
   type        = string

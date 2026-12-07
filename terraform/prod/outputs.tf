@@ -1,16 +1,11 @@
-output "instance_public_ip" {
-  description = "Public IP of the EC2 instance"
-  value       = aws_instance.app.public_ip
-}
-
-output "instance_id" {
-  description = "EC2 instance ID"
-  value       = aws_instance.app.id
-}
-
 output "app_url" {
-  description = "URL to access the application"
-  value       = "http://${aws_instance.app.public_ip}:${var.app_port}"
+  description = "Public URL of the API (after the DNS CNAME points to the ALB)"
+  value       = "https://${var.domain_name}"
+}
+
+output "asg_name" {
+  description = "Auto Scaling Group running the app"
+  value       = aws_autoscaling_group.app.name
 }
 
 output "deploy_role_arn" {

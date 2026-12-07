@@ -35,7 +35,7 @@ resource "aws_launch_template" "app" {
     cpu_credits = "standard"
   }
 
-  user_data = base64encode(templatefile("${path.module}/app-user-data.sh", {
+  user_data = base64encode(templatefile("${path.module}/user-data.sh", {
     aws_region          = data.aws_region.current.name
     image_tag_parameter = aws_ssm_parameter.image_tag.name
     image_repo          = var.docker_image_repo
@@ -64,5 +64,42 @@ resource "aws_launch_template" "app" {
 
   tags = {
     Project = var.project_name
+  }
+
+  # AMI is frozen at first create; new AL2023 releases don't trigger a replacement.
+  # To upgrade: terraform apply -replace=aws_launch_template.app (rolls the instance).
+  lifecycle {
+    ignore_changes = [image_id]
+  }
+}
+
+resource "aws_autoscaling_group" "app" {
+  name                      = "${var.project_name}-asg"
+  min_size                  = 1
+  max_size                  = 1
+  desired_capacity          = 1
+  vpc_zone_identifier       = local.public_subnet_ids
+  target_group_arns         = [aws_lb_target_group.app.arn]
+  health_check_type         = "ELB"
+  health_check_grace_period = 300
+
+  launch_template {
+    id      = aws_launch_template.app.id
+    version = aws_launch_template.app.latest_version
+  }
+
+  # A new launch template version replaces the instance. With a single
+  # instance this means a short outage while the new one boots.
+  instance_refresh {
+    strategy = "Rolling"
+    preferences {
+      min_healthy_percentage = 0
+    }
+  }
+
+  tag {
+    key                 = "Project"
+    value               = var.project_name
+    propagate_at_launch = false
   }
 }

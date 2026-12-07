@@ -1,5 +1,7 @@
 data "aws_region" "current" {}
 
+data "aws_caller_identity" "current" {}
+
 # ---------------------------------------------------------------------------
 # EC2 instance role: lets the SSM agent register the instance with Systems
 # Manager, replacing SSH access.
@@ -104,13 +106,23 @@ resource "aws_iam_role" "github_deploy" {
 }
 
 data "aws_iam_policy_document" "github_deploy" {
+  # Instances come and go with the ASG, so target them by tag, not by ID.
   statement {
-    sid     = "RunDeployCommandOnAppInstance"
-    actions = ["ssm:SendCommand"]
-    resources = [
-      aws_instance.app.arn,
-      "arn:aws:ssm:${data.aws_region.current.name}::document/AWS-RunShellScript",
-    ]
+    sid       = "SendCommandToAppInstances"
+    actions   = ["ssm:SendCommand"]
+    resources = ["arn:aws:ec2:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:instance/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ssm:resourceTag/App"
+      values   = [var.project_name]
+    }
+  }
+
+  statement {
+    sid       = "SendCommandDocument"
+    actions   = ["ssm:SendCommand"]
+    resources = ["arn:aws:ssm:${data.aws_region.current.name}::document/AWS-RunShellScript"]
   }
 
   # These actions do not support resource-level permissions.
