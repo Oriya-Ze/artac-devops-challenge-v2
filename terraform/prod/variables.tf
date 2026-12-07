@@ -45,3 +45,13 @@ variable "docker_image_repo" {
   type        = string
   default     = "ghcr.io/oriya-ze/artac-devops-challenge-v2"
 }
+
+variable "alert_email" {
+  description = "Email address that receives CloudWatch alarm notifications (set in terraform.tfvars)"
+  type        = string
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))
+    error_message = "alert_email must be a valid email address."
+  }
+}
