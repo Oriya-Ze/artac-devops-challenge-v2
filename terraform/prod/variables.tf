@@ -11,9 +11,9 @@ variable "project_name" {
 }
 
 variable "instance_type" {
-  description = "EC2 instance type"
+  description = "EC2 instance type (x86_64)"
   type        = string
-  default     = "t2.micro"
+  default     = "t3a.micro"
 }
 
 variable "app_port" {
