@@ -1,0 +1,8 @@
+services:
+  api:
+    build:
+      context: .
+      network: host
+    image: sentiment-api:local
+    ports:
+      - "8080:8080"

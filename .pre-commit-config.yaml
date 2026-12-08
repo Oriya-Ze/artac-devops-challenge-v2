@@ -1,0 +1,32 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-merge-conflict
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint-docker
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.16.1
+    hooks:
+      - id: hadolint-docker
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1-1
+    hooks:
+      - id: shellcheck
+        files: ^scripts/
+  - repo: local
+    hooks:
+      - id: terraform-fmt
+        name: terraform fmt
+        entry: terraform fmt -check -diff -recursive terraform/
+        language: system
+        files: \.(tf|tfvars)$
+        pass_filenames: false
+      - id: talisman
+        name: talisman
+        entry: talisman --githook pre-commit
+        language: system
+        pass_filenames: false
