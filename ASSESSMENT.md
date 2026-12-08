@@ -140,6 +140,24 @@ Error: Process completed with exit code 1.
 
 ---
 
+## Local development and checks
+
+**What I found:** There was no local dev setup - no way to run the app in a container, or to run the same checks as the CI (tests, linting, Trivy scan) before pushing. Every mistake was found only after a push, in the pipeline. Talisman was installed only on my machine, so other developers didn't get it.
+
+**Classification:** Needs Improvement
+
+**Contractor's reasoning:** Not mentioned
+
+**What I did:**
+- Added `compose.yaml` that builds the same Dockerfile as production and runs the API on port 8080. The build uses `network: host` because the Docker bridge network in my WSL environment can't reach the internet during the build (apt-get / pip hang); it affects only the build step, not the running container.
+- Added a `Makefile` as a single entry point: `make up`, `make smoke` (starts the app, checks `/ready` and `POST /predict`, stops it), `make scan` (Trivy with the same settings as the CI: `CRITICAL,HIGH`, `--ignore-unfixed`, `.trivyignore`), `make tf-validate` (terraform validate for `cert/` and `prod/` without backend access) and `make ci` that runs all of them.
+- Added `.pre-commit-config.yaml` that runs on every commit: YAML checks, actionlint, hadolint, shellcheck on `scripts/`, `terraform fmt -check` and Talisman. Talisman is now part of the repo config and not only on my machine.
+- Added `.hadolint.yaml` with `failure-threshold: warning`, and fixed the hadolint warning DL3025 by switching the `HEALTHCHECK` command to exec (JSON) form.
+- The pre-commit hooks found a formatting issue in `terraform/bootstrap.tf` (trailing whitespace), which I fixed.
+- Documented the local setup in the README.
+
+---
+
 ## AWS Architecture change
 
 **What I found:** One of the requirements are to make the app production ready, which means, at least basic security (HTTPS, no 0.0.0.0 ssh login, hardened firewall rules and basic WAF), with basic stability (Stable instance, recovery plan and rollbacks). didn't use high availability because it might be overkill/unnecessary and Idk the company's budget.

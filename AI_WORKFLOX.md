@@ -77,6 +77,12 @@ Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWeb
 
 Used Claude to identify the issue and fixed it.
 
+**ASG boot loop**
+
+Claude Code chose `t3a.micro` in standard CPU credit mode. In this mode a new instance starts with no CPU credits, so it was throttled from the first second: the user-data took around 3 minutes and the ASG replaced the instance roughly every 6 minutes.
+
+I noticed it when I got CPU credit alarm emails and saw that the instance kept falling. I asked Claude Code to investigate read-only, without changing anything, and then fixed it by switching to `unlimited` CPU credits, setting a 600s health check grace period and replacing the credit balance alarm with `CPUSurplusCreditsCharged`.
+
 ---
 
 ## Time
