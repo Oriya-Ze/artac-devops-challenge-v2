@@ -62,7 +62,7 @@ Error: Process completed with exit code 1.
 
 ---
 
-## CI/CD workflow trigerred over changes in .md files
+## CI/CD workflow triggered over unrelated changes
 
 **What I found:** There were no rules to prevent the workflow from being triggered by unrelated changes.
 
@@ -70,7 +70,7 @@ Error: Process completed with exit code 1.
 
 **Contractor's reasoning:** Not mentioned
 
-**What I did:** Modified it, used the `path-ignore` to prevent it.
+**What I did:** Modified it, used `paths` on the push and pull request triggers so the workflow runs only when a file that affects the image, the tests or the deploy changes: `app/**`, `models/**`, `tests/**`, `scripts/**`, `requirements.txt`, `Dockerfile`, `.dockerignore`, `.trivyignore` and the workflow file itself. Changes to Terraform, docs or local dev files (`Makefile`, `compose.yaml`, pre-commit config) don't trigger it. The weekly scheduled rebuild and manual runs are not affected by the path filter.
 
 ---
 
