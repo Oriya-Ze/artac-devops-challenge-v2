@@ -117,3 +117,11 @@ Your forked repository should contain:
 We explicitly encourage the use of AI tools throughout this assignment. What matters is not whether you used AI, but whether you understood and validated what it produced.
 
 Good luck.
+
+---
+
+## CI/CD build caching
+
+- Pushes to `main` and pull requests build with the GitHub Actions layer cache (`type=gha`), so unchanged layers are reused and builds stay fast. Push builds are tagged with the commit SHA (`<sha>`).
+- A scheduled run every Sunday at 03:00 UTC, and any manual run (`workflow_dispatch`), rebuilds the image with `no-cache`, so `apt-get upgrade` in the Dockerfile picks up the latest Debian security patches. It then goes through the same Trivy scan (CRITICAL/HIGH, unfixed ignored) and the same deploy as a push to `main`.
+- Rebuilds of the same commit are tagged `<sha>-<run_id>`, so every image tag stays immutable and the deploy job's restore step can always point back to the previously running image.
