@@ -1,5 +1,5 @@
 resource "aws_s3_bucket" "tfstate" {
-  bucket = "artac-tfstate-376129883917" 
+  bucket = "artac-tfstate-376129883917"
   lifecycle { prevent_destroy = true }
 }
 
