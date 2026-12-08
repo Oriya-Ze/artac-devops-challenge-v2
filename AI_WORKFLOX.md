@@ -2,12 +2,13 @@ Used Claude and Claude Code.
 
 Used Claude for thinking, ensure things and creating better prompts for Claude Code when I need.
 
-Used Claude Code for coding when needed to save some time.
+Used Claude Code for coding and investigating the app and it's dependencies to save time.
 
 ==========================================
 Prompts that worked well:
 ----------------------------
-1. I have an application running on an AWS EC2 instance, my CI/CD pipeline updates its image over SSH every time a new one is released. I want to stop allowing SSH from 0.0.0.0/0. How can I do this efficiently with SSM? 
+1.
+ I have an application running on an AWS EC2 instance, my CI/CD pipeline updates its image over SSH every time a new one is released. I want to stop allowing SSH from 0.0.0.0/0. How can I do this efficiently with SSM? 
 Used this for Claude and then asked him to create a great prompt for Claude Code.
 
 The prompt:
@@ -31,10 +32,31 @@ Workflow changes:
 
 Then run terraform fmt, terraform validate and terraform plan. Do NOT run terraform apply. Show me the plan summary and list anything I need to do by hand (e.g. GitHub secrets to delete).
 ----------------------------
-2. 
+2.
+ Update the existing CI/CD workflow in .github/workflows/ to add a weekly scheduled no-cache rebuild. Do NOT create a new workflow file. Do NOT touch app/, models/, or requirements.txt.
+
+Goal: regular pushes build fast with layer cache; a weekly scheduled run rebuilds from scratch so `apt-get upgrade` in the Dockerfile picks up the latest Debian security patches, then scans and deploys as usual.
+
+Changes:
+1. Triggers: keep the existing push trigger (main). Add:
+   - schedule: cron '0 3 * * 0' (Sunday 03:00 UTC)
+   - workflow_dispatch (if not already present)
+2. In the docker/build-push-action step:
+   - no-cache: ${{ github.event_name == 'schedule' }}
+   - cache-from: type=gha
+   - cache-to: type=gha,mode=max
+   - Remove no-cache-filters if present.
+3. In the Dockerfile, remove `AS app` from the FROM line if it was only used for no-cache-filters (single-stage build).
+4. Make sure the scheduled run goes through the same Trivy scan (HIGH,CRITICAL, --ignore-unfixed, exit-code 1) and the same deploy path as a push to main. Check that any branch/ref conditions on the deploy job (e.g. github.ref == 'refs/heads/main') also pass for schedule events, since scheduled runs execute on the default branch.
+5. Add a short section to the README explaining the caching strategy: cached builds on push, weekly no-cache rebuild to pull OS security patches.
+
+Before editing, show me the planned diff and wait for my approval. After editing, run actionlint (or validate the YAML) and summarize what changed.
 ==========================================
 Example for wrong coding by AI:
 -------------------------------
 Claude Code created the GitHub OIDC Role and configured the role to use the old format, GitHub released a new format that includes the ID's of the author and the repo.
 I noticed it when the CI/CD action failed, checked the logs and saw "Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity", used Claude to identify the issue and fixed it.
 ==========================================
+My honest estimate of time saved using AI - using AI I managed to do it in around 1/3-1/4 of the time it would have been take without.
+
+Total time spend on the assignment - around 13 hours.

@@ -63,3 +63,44 @@ Classification: Needs Improvement
 Contractor's reasoning: Mentioned, decided to go with it because of dynamic AMI issues with the containerd. 
 What I did: Pinned a newer AMI that works well with the user-data and is more secured.
 ====================================================
+CI/CD Security changes:
+--------------------------------
+What I found: Trivy was set to fail the pipeline only on CRITICAL CVEs, so HIGH CVEs reached production unnoticed.
+Classification: Needs Improvement
+Contractor's reasoning: Mentioned - set severity to CRITICAL "to get the scan to pass" without researching the findings. I agree with keeping ignore-unfixed (a CVE with no available fix can't be acted on), but not with ignoring HIGH.
+What I did:
+- Raised the severity to CRITICAL,HIGH.
+- Added "apt-get upgrade" to the Dockerfile, which fixed the OS CVEs that have a Debian patch (openssl, zstd). The remaining OS CVEs have no fix yet and are filtered by ignore-unfixed.
+- Added a weekly scheduled no-cache rebuild, so the upgrade layer isn't stuck in the build cache and new OS patches are picked up.
+- The remaining HIGH CVEs (3) are in starlette. Fixing them requires upgrading FastAPI from 0.115.12 to 0.165.x (starlette 0.46 -> 1.10). I tested it: all tests passed and Trivy was clean, but it's a large jump for a production service, so I added the 3 CVEs to .trivyignore as an accepted risk and the upgrade should be planned separately.
+- Installed Talisman locally as a pre-commit hook to prevent committing secrets.
+- GitHub secrets protection and push protection are enabled.
+================================================== 
+AWS Architecture change:
+--------------------------------
+What I found: One of the requirements are to make the app production ready, which means, at least basic security (HTTPS, no 0.0.0.0 ssh login, hardened firewall rules and basic WAF), with basic stability (Stable instance, recovery plan and rollbacks). didn't use high availability because it might be overkill/unnecessary and Idk the company's budget.
+Classification: Needs Improvement
+Contractor's reasoning: Not mentioned.
+
+What I did: 
+
+Architecture:
+
+Created ASG that uses an ec2 launch template I've created with restricting SG, infront of that I've placed ALB with ACM certification for HTTPS termination, used Route 53 for DNS resolving (connected to a "play" dns I have), SSM parameter store for the image tag and SSM send-command for the rollouts. Used CloudWatch for metrics and logs (app logs get sent to aws by passing the docker configuration "--log-driver=awslogs"), used CloudWatch alarms connected to an SNS topic to send to my mail HTTP 5xx, CPU and HEALTH alarms.
+
+IAM and security:
+
+SG - allowing inbound traffic only from the ALB on port 8080, allowing egress for all (to send logs, update packages, pull from GHCR etc..)
+
+Role "sentiment-api-instance" (the EC2 role) - used by the ASG instance through the instance profile of the same name:
+- AmazonSSMManagedInstanceCore (AWS managed) - lets the SSM agent receive deploy commands from CI and enables Session Manager, instead of SSH.
+- ssm:GetParameter on "/sentiment-api/image_tag" only - user-data and deploy.sh read which image tag to run.
+- logs:CreateLogStream + logs:PutLogEvents on the "/sentiment-api/app" log group only - Docker's awslogs driver ships the container logs to CloudWatch.
+- Restriction: IMDSv2 with hop limit 1, so the credentials are available to the host only (Docker, the scripts, the SSM agent) and not to the app container.
+
+Role "github-deploy" (the CI role) - assumed by GitHub Actions through OIDC, no stored AWS keys. Trust is limited to the repo "Oriya-Ze/artac-devops-challenge-v2" (matched by its numeric owner/repo IDs) and to the main branch only:
+- ssm:GetParameter + ssm:PutParameter on "/sentiment-api/image_tag" only - save the previous tag, write the new commit SHA, restore the previous tag if the deploy fails.
+- ssm:SendCommand on instances tagged App=sentiment-api only - send deploy.sh to the app instance.
+- ssm:SendCommand on the AWS-RunShellScript document only - the only command type allowed.
+- ssm:GetCommandInvocation + ssm:ListCommandInvocations on "*" (these actions don't support resource-level restrictions) - track the deploy and print its output.
+- CI has no access to EC2, the ALB, IAM or Terraform; it can only update the image tag and run a deploy on the app's instances.
